@@ -1,0 +1,36 @@
+# PATCH: Qwen3-Next-Thinking NVFP4 MTP loader fix
+#
+# Target file: vllm/model_executor/models/qwen3_next_mtp.py
+# Verified against: vLLM 0.19.1rc1.dev374+g1174723eb.d20260417 (April 2026)
+# Target checkpoint: nvidia/Qwen3-Next-80B-A3B-Thinking-NVFP4
+# Target hardware: NVIDIA DGX Spark (GB10 Grace Blackwell, SM121)
+#
+# Root cause:
+#   NVIDIA's hf_quant_config.json exclude_modules lists only "mtp.layers.0*",
+#   but the checkpoint has ALL mtp.* weights (mtp.fc, mtp.norm,
+#   mtp.pre_fc_norm_*) unquantized in BF16. Without this patch, mtp.fc is
+#   instantiated as ModelOptFp4LinearMethod and the param shape doesn't
+#   match the BF16 weight -> AssertionError at parameter.py:153.
+#
+# Apply:
+#   Insert the block below inside class Qwen3NextMultiTokenPredictor.__init__,
+#   immediately after: `quant_config = vllm_config.quant_config`
+#   (for reference, around line 48 in dev374).
+
+# PATCH: NVIDIA Qwen3-Next NVFP4 checkpoints list ONLY "mtp.layers.0*"
+# in hf_quant_config.json exclude_modules, but the checkpoint actually
+# stores ALL mtp.* weights (mtp.fc, mtp.norm, mtp.pre_fc_norm_*, etc.)
+# in unquantized BF16. Without this patch, mtp.fc gets created as
+# ModelOptFp4 quantized linear and shape-mismatches against the BF16
+# weight in checkpoint (AssertionError at parameter.py:153 during
+# load_weights).
+# Fix: extend exclude_modules to cover the full mtp.* subtree.
+if (
+    quant_config is not None
+    and hasattr(quant_config, "exclude_modules")
+    and prefix
+):
+    extra_patterns = [prefix, f"{prefix}.*"]
+    for pattern in extra_patterns:
+        if pattern not in quant_config.exclude_modules:
+            quant_config.exclude_modules.append(pattern)

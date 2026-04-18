@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "dgx-spark-qwen3-next: MTP Patch for Qwen3-Next-Thinking NVFP4 on DGX Spark"
+message: "If you use this patch, benchmarks, or deployment guide, please cite it as below."
+authors:
+  - family-names: Zenati
+    given-names: Davide
+    affiliation: synapseresearch
+version: 1.0.0
+date-released: 2026-04-18
+license: Apache-2.0
+repository-code: https://github.com/devid791/dgx-spark-qwen3-next
+keywords:
+  - dgx-spark
+  - qwen3-next
+  - nvfp4
+  - vllm
+  - multi-token-prediction
+  - mtp
+  - speculative-decoding
+  - blackwell
